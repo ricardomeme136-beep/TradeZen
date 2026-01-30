@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="TradeZen - Professional Trading Journal for ICT/Smart Money Traders">
+    <meta name="theme-color" content="#3b82f6">
+    <title>TradeZen - Trading Journal</title>
+    
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%233b82f6' width='100' height='100'/><text y='75' font-size='80' fill='white' font-family='Arial'>📊</text></svg>">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel Standalone for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Icons as SVG components
+        const Icon = ({ name, className = "w-6 h-6" }) => {
+            const icons = {
+                trophy: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>,
+                target: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+                zap: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>,
+                plus: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>,
+                brain: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>,
+                chart: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>,
+                check: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>,
+                x: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>,
+                alert: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>,
+                download: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>,
+                settings: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
+                trendUp: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>,
+                trendDown: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" /></svg>,
+            };
+            return icons[name] || null;
+        };
+
+        function App() {
+            const [currentView, setCurrentView] = useState('dashboard');
+            const [trades, setTrades] = useState([]);
+            const [accountBalance, setAccountBalance] = useState(0);
+            const [startingBalance, setStartingBalance] = useState(0);
+            const [stats, setStats] = useState({
+                totalTrades: 0, winRate: 0, aPlusPercentage: 0, avgR: 0,
+                consistency: 0, greenDays: 0, currentStreak: 0,
+                totalProfit: 0, totalLoss: 0, profitFactor: 0
+            });
+
+            // Load data
+            useEffect(() => {
+                const savedTrades = localStorage.getItem('tradezen_trades');
+                const savedBalance = localStorage.getItem('tradezen_balance');
+                const savedStarting = localStorage.getItem('tradezen_starting');
+                
+                if (savedTrades) {
+                    const parsed = JSON.parse(savedTrades);
+                    setTrades(parsed);
+                    calculateStats(parsed);
+                }
+                if (savedBalance) setAccountBalance(parseFloat(savedBalance));
+                if (savedStarting) setStartingBalance(parseFloat(savedStarting));
+            }, []);
+
+            // Save trades
+            useEffect(() => {
+                if (trades.length > 0) {
+                    localStorage.setItem('tradezen_trades', JSON.stringify(trades));
+                }
+            }, [trades]);
+
+            const calculateStats = (tradeData) => {
+                if (tradeData.length === 0) {
+                    setStats({
+                        totalTrades: 0, winRate: 0, aPlusPercentage: 0, avgR: 0,
+                        consistency: 0, greenDays: 0, currentStreak: 0,
+                        totalProfit: 0, totalLoss: 0, profitFactor: 0
+                    });
+                    return;
+                }
+                
+                const wins = tradeData.filter(t => t.profit > 0);
+                const losses = tradeData.filter(t => t.profit < 0);
+                const aPlusTrades = tradeData.filter(t => t.grade === 'A+').length;
+                
+                const totalProfit = wins.reduce((sum, t) => sum + t.profit, 0);
+                const totalLoss = Math.abs(losses.reduce((sum, t) => sum + t.profit, 0));
+                const profitFactor = totalLoss > 0 ? totalProfit / totalLoss : totalProfit > 0 ? 999 : 0;
+                
+                const tradesByDate = {};
+                tradeData.forEach(t => {
+                    if (!tradesByDate[t.date]) tradesByDate[t.date] = 0;
+                    tradesByDate[t.date] += t.profit;
+                });
+                const greenDays = Object.values(tradesByDate).filter(p => p > 0).length;
+                
+                const dates = Object.keys(tradesByDate).sort().reverse();
+                let currentStreak = 0;
+                for (let date of dates) {
+                    if (tradesByDate[date] > 0) currentStreak++;
+                    else break;
+                }
+                
+                const winRate = (wins.length / tradeData.length) * 100;
+                const aPlusRate = (aPlusTrades / tradeData.length) * 100;
+                const avgR = tradeData.reduce((sum, t) => sum + (t.achievedRR || 0), 0) / tradeData.length;
+                
+                setStats({
+                    totalTrades: tradeData.length,
+                    winRate: winRate.toFixed(1),
+                    aPlusPercentage: aPlusRate.toFixed(1),
+                    avgR: avgR.toFixed(2),
+                    consistency: Math.min(100, Math.round((winRate * 0.3) + (aPlusRate * 0.4) + (Math.min(profitFactor * 10, 30)))),
+                    greenDays,
+                    currentStreak,
+                    totalProfit: totalProfit.toFixed(2),
+                    totalLoss: totalLoss.toFixed(2),
+                    profitFactor: profitFactor.toFixed(2)
+                });
+            };
+
+            // DASHBOARD
+            const Dashboard = () => (
+                <div className="space-y-6">
+                    <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-6 text-white">
+                        <div className="flex items-center justify-between mb-4">
+                            <div>
+                                <h1 className="text-3xl font-bold mb-2">TradeZen</h1>
+                                <p className="text-blue-100">Consistency is the edge</p>
+                            </div>
+                            <Icon name="trophy" className="w-12 h-12 text-yellow-300" />
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-4 mt-6">
+                            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <Icon name="target" className="w-5 h-5" />
+                                    <span className="text-sm opacity-90">Consistency</span>
+                                </div>
+                                <div className="text-4xl font-bold">{stats.consistency}%</div>
+                            </div>
+                            
+                            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <Icon name="zap" className="w-5 h-5" />
+                                    <span className="text-sm opacity-90">Streak</span>
+                                </div>
+                                <div className="text-4xl font-bold">{stats.currentStreak} days</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Metrics */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <MetricCard label="A+ Setups" value={`${stats.aPlusPercentage}%`} color="yellow" />
+                        <MetricCard label="Win Rate" value={`${stats.winRate}%`} color="green" />
+                        <MetricCard label="Avg R" value={stats.avgR} color="blue" />
+                        <MetricCard label="Green Days" value={stats.greenDays} color="purple" />
+                    </div>
+
+                    {/* Actions */}
+                    <div className="grid grid-cols-2 gap-4">
+                        <button onClick={() => setCurrentView('newTrade')} className="bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl p-6 font-bold text-lg hover:from-green-600 hover:to-emerald-600 transition-all flex items-center justify-center gap-3">
+                            <Icon name="plus" />
+                            Log Trade
+                        </button>
+                        
+                        <button onClick={() => setCurrentView('analytics')} className="bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-xl p-6 font-bold text-lg hover:from-blue-600 hover:to-indigo-600 transition-all flex items-center justify-center gap-3">
+                            <Icon name="chart" />
+                            Analytics
+                        </button>
+                    </div>
+
+                    {/* Navigation */}
+                    <div className="grid grid-cols-2 gap-3">
+                        <NavBtn label="Export" onClick={() => setCurrentView('export')} />
+                        <NavBtn label="Settings" onClick={() => setCurrentView('settings')} />
+                    </div>
+
+                    {/* Recent Trades */}
+                    <div className="bg-white rounded-2xl p-6 shadow-lg">
+                        <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+                            <Icon name="chart" />
+                            Recent Trades
+                        </h3>
+                        
+                        {trades.length === 0 ? (
+                            <div className="text-center py-12">
+                                <div className="text-6xl mb-4">📊</div>
+                                <p className="text-gray-500 text-lg mb-2">No trades yet</p>
+                                <p className="text-gray-400 text-sm">Start your journey!</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-3">
+                                {trades.slice(-5).reverse().map(trade => (
+                                    <TradeCard key={trade.id} trade={trade} />
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+
+            // NEW TRADE
+            const NewTrade = () => {
+                const [form, setForm] = useState({
+                    date: new Date().toISOString().split('T')[0],
+                    session: 'London', instrument: 'ES', direction: 'Long',
+                    cisd: false, liquidity: '', entry: '', location: '', killzone: false,
+                    risk: '', plannedRR: '', achievedRR: '', profit: '', notes: ''
+                });
+
+                const grade = () => {
+                    let score = 0;
+                    if (form.cisd) score++;
+                    if (form.liquidity) score++;
+                    if (form.entry) score++;
+                    if (form.location) score++;
+                    if (form.killzone) score++;
+                    return score === 5 ? 'A+' : score >= 4 ? 'B' : 'C';
+                };
+
+                const handleSubmit = (e) => {
+                    e.preventDefault();
+                    const newTrade = {
+                        id: Date.now(),
+                        ...form,
+                        grade: grade(),
+                        risk: parseFloat(form.risk),
+                        plannedRR: parseFloat(form.plannedRR),
+                        achievedRR: parseFloat(form.achievedRR),
+                        profit: parseFloat(form.profit)
+                    };
+                    
+                    const updated = [...trades, newTrade];
+                    setTrades(updated);
+                    calculateStats(updated);
+                    setAccountBalance(accountBalance + newTrade.profit);
+                    localStorage.setItem('tradezen_balance', (accountBalance + newTrade.profit).toString());
+                    setCurrentView('dashboard');
+                };
+
+                const gradeColor = grade() === 'A+' ? 'bg-green-100 text-green-600' : 
+                                   grade() === 'B' ? 'bg-yellow-100 text-yellow-600' : 'bg-red-100 text-red-600';
+
+                return (
+                    <div className="max-w-2xl mx-auto">
+                        <div className="bg-white rounded-2xl p-6 shadow-lg">
+                            <div className="flex items-center justify-between mb-6">
+                                <h2 className="text-2xl font-bold">Log New Trade</h2>
+                                <button onClick={() => setCurrentView('dashboard')} className="text-gray-500 hover:text-gray-700">
+                                    <Icon name="x" />
+                                </button>
+                            </div>
+
+                            <div className={`mb-6 p-4 rounded-xl ${gradeColor} flex items-center justify-between`}>
+                                <div>
+                                    <p className="font-semibold">Grade</p>
+                                    <p className="text-sm opacity-75">Based on confluences</p>
+                                </div>
+                                <div className="text-4xl font-bold">{grade()}</div>
+                            </div>
+
+                            <form onSubmit={handleSubmit} className="space-y-4">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <Input label="Date" type="date" value={form.date} onChange={(e) => setForm({...form, date: e.target.value})} />
+                                    <Select label="Session" value={form.session} onChange={(e) => setForm({...form, session: e.target.value})} options={['Asia', 'London', 'NY']} />
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <Select label="Instrument" value={form.instrument} onChange={(e) => setForm({...form, instrument: e.target.value})} options={['ES', 'NQ', 'YM', 'EURUSD', 'GBPUSD']} />
+                                    <Select label="Direction" value={form.direction} onChange={(e) => setForm({...form, direction: e.target.value})} options={['Long', 'Short']} />
+                                </div>
+
+                                <div className="bg-blue-50 p-4 rounded-xl space-y-3">
+                                    <h3 className="font-bold text-blue-900">Confluences</h3>
+                                    
+                                    <Checkbox label="CISD Confirmed" checked={form.cisd} onChange={(e) => setForm({...form, cisd: e.target.checked})} />
+                                    <Checkbox label="Killzone Respected" checked={form.killzone} onChange={(e) => setForm({...form, killzone: e.target.checked})} />
+                                    
+                                    <Select label="Liquidity" value={form.liquidity} onChange={(e) => setForm({...form, liquidity: e.target.value})} options={['', 'SSL', 'BSL', 'ITH', 'ITL']} />
+                                    <Select label="Entry Model" value={form.entry} onChange={(e) => setForm({...form, entry: e.target.value})} options={['', 'FVG', 'IFVG', 'OB', 'Breaker']} />
+                                    <Select label="Location" value={form.location} onChange={(e) => setForm({...form, location: e.target.value})} options={['', 'Premium', 'Discount', 'Eq']} />
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <Input label="Risk ($)" type="number" value={form.risk} onChange={(e) => setForm({...form, risk: e.target.value})} required />
+                                    <Input label="P/L ($)" type="number" value={form.profit} onChange={(e) => setForm({...form, profit: e.target.value})} required />
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <Input label="Planned R:R" type="number" step="0.1" value={form.plannedRR} onChange={(e) => setForm({...form, plannedRR: e.target.value})} required />
+                                    <Input label="Achieved R:R" type="number" step="0.1" value={form.achievedRR} onChange={(e) => setForm({...form, achievedRR: e.target.value})} required />
+                                </div>
+
+                                <button type="submit" className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-4 rounded-xl hover:from-blue-700 hover:to-indigo-700">
+                                    Save Trade
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                );
+            };
+
+            // ANALYTICS
+            const Analytics = () => (
+                <div className="space-y-6">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-3xl font-bold">Analytics</h2>
+                        <button onClick={() => setCurrentView('dashboard')} className="px-4 py-2 hover:bg-gray-100 rounded-lg">← Back</button>
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-6 shadow-lg">
+                        <h3 className="text-xl font-bold mb-4">Performance</h3>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <MetricCard label="Total Profit" value={`$${stats.totalProfit}`} color="green" />
+                            <MetricCard label="Total Loss" value={`$${stats.totalLoss}`} color="red" />
+                            <MetricCard label="Net P&L" value={`$${(stats.totalProfit - stats.totalLoss).toFixed(2)}`} color="blue" />
+                            <MetricCard label="Profit Factor" value={stats.profitFactor} color="purple" />
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // EXPORT
+            const Export = () => {
+                const exportCSV = () => {
+                    const headers = ['Date', 'Session', 'Instrument', 'Direction', 'Entry', 'Location', 'Liquidity', 'Grade', 'Risk', 'R:R', 'Profit'];
+                    const rows = trades.map(t => [t.date, t.session, t.instrument, t.direction, t.entry, t.location, t.liquidity, t.grade, t.risk, t.achievedRR, t.profit]);
+                    const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
+                    const blob = new Blob([csv], { type: 'text/csv' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `tradezen-${new Date().toISOString().split('T')[0]}.csv`;
+                    a.click();
+                };
+
+                return (
+                    <div className="max-w-2xl mx-auto space-y-6">
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-3xl font-bold">Export Data</h2>
+                            <button onClick={() => setCurrentView('dashboard')} className="px-4 py-2 hover:bg-gray-100 rounded-lg">← Back</button>
+                        </div>
+
+                        <div className="bg-white rounded-2xl p-6 shadow-lg">
+                            <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-6">
+                                <h3 className="font-bold text-blue-900 mb-2">Export to CSV</h3>
+                                <p className="text-sm text-blue-700 mb-4">Download as spreadsheet</p>
+                                <button onClick={exportCSV} className="bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 w-full flex items-center justify-center gap-2">
+                                    <Icon name="download" />
+                                    Download CSV
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            // SETTINGS
+            const Settings = () => {
+                const [balance, setBalance] = useState(accountBalance);
+                const [starting, setStarting] = useState(startingBalance);
+
+                const handleSave = () => {
+                    setAccountBalance(parseFloat(balance) || 0);
+                    setStartingBalance(parseFloat(starting) || 0);
+                    localStorage.setItem('tradezen_balance', balance);
+                    localStorage.setItem('tradezen_starting', starting);
+                    setCurrentView('dashboard');
+                };
+
+                const handleReset = () => {
+                    if (window.confirm('Delete ALL data? Cannot be undone!')) {
+                        localStorage.clear();
+                        window.location.reload();
+                    }
+                };
+
+                return (
+                    <div className="max-w-2xl mx-auto space-y-6">
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-3xl font-bold">Settings</h2>
+                            <button onClick={() => setCurrentView('dashboard')} className="px-4 py-2 hover:bg-gray-100 rounded-lg">← Back</button>
+                        </div>
+
+                        <div className="bg-white rounded-2xl p-6 shadow-lg space-y-6">
+                            <div>
+                                <h3 className="text-xl font-bold mb-4">Account</h3>
+                                <div className="space-y-4">
+                                    <Input label="Current Balance ($)" type="number" value={balance} onChange={(e) => setBalance(e.target.value)} />
+                                    <Input label="Starting Balance ($)" type="number" value={starting} onChange={(e) => setStarting(e.target.value)} />
+                                </div>
+                            </div>
+
+                            <button onClick={handleSave} className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-4 rounded-xl">
+                                Save Settings
+                            </button>
+
+                            <div className="border-t pt-6">
+                                <h3 className="text-xl font-bold mb-4 text-red-600">Danger Zone</h3>
+                                <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
+                                    <p className="text-red-900 font-semibold mb-3">Reset All Data</p>
+                                    <p className="text-sm text-red-700 mb-4">Permanently delete everything</p>
+                                    <button onClick={handleReset} className="bg-red-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-red-700">
+                                        Delete Everything
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            // Helper Components
+            const MetricCard = ({ label, value, color }) => {
+                const colors = {
+                    yellow: 'bg-yellow-50 text-yellow-600',
+                    green: 'bg-green-50 text-green-600',
+                    blue: 'bg-blue-50 text-blue-600',
+                    purple: 'bg-purple-50 text-purple-600',
+                    red: 'bg-red-50 text-red-600'
+                };
+                return (
+                    <div className={`${colors[color]} rounded-xl p-4`}>
+                        <p className="text-sm font-medium opacity-75 mb-1">{label}</p>
+                        <p className="text-2xl font-bold">{value}</p>
+                    </div>
+                );
+            };
+
+            const NavBtn = ({ label, onClick }) => (
+                <button onClick={onClick} className="bg-white border-2 border-gray-200 text-gray-700 rounded-xl p-4 font-semibold hover:border-blue-400 hover:text-blue-600 transition-all">
+                    {label}
+                </button>
+            );
+
+            const TradeCard = ({ trade }) => {
+                const isWin = trade.profit > 0;
+                const gradeColors = {
+                    'A+': 'bg-green-100 text-green-700',
+                    'B': 'bg-yellow-100 text-yellow-700',
+                    'C': 'bg-red-100 text-red-700'
+                };
+                
+                return (
+                    <div className="border-2 border-gray-200 rounded-xl p-4 hover:border-blue-300 transition-all">
+                        <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-3">
+                                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${isWin ? 'bg-green-500' : 'bg-red-500'}`}>
+                                    <Icon name={isWin ? 'trendUp' : 'trendDown'} className="w-6 h-6 text-white" />
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-bold text-lg">{trade.instrument}</span>
+                                        <span className={`px-2 py-1 rounded text-xs font-bold ${gradeColors[trade.grade]}`}>{trade.grade}</span>
+                                    </div>
+                                    <p className="text-sm text-gray-600">{trade.date} • {trade.session}</p>
+                                </div>
+                            </div>
+                            
+                            <div className="text-right">
+                                <p className={`text-xl font-bold ${isWin ? 'text-green-600' : 'text-red-600'}`}>
+                                    {isWin ? '+' : ''}{trade.profit}$
+                                </p>
+                                <p className="text-sm text-gray-600">{trade.achievedRR}R</p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            const Input = ({ label, ...props }) => (
+                <div>
+                    <label className="block text-sm font-semibold mb-2">{label}</label>
+                    <input {...props} className="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none" />
+                </div>
+            );
+
+            const Select = ({ label, options, ...props }) => (
+                <div>
+                    <label className="block text-sm font-semibold mb-2">{label}</label>
+                    <select {...props} className="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none">
+                        {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                    </select>
+                </div>
+            );
+
+            const Checkbox = ({ label, ...props }) => (
+                <label className="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" {...props} className="w-5 h-5" />
+                    <span className="font-medium">{label}</span>
+                </label>
+            );
+
+            // Main Render
+            return (
+                <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+                    <div className="max-w-6xl mx-auto">
+                        {currentView === 'dashboard' && <Dashboard />}
+                        {currentView === 'newTrade' && <NewTrade />}
+                        {currentView === 'analytics' && <Analytics />}
+                        {currentView === 'export' && <Export />}
+                        {currentView === 'settings' && <Settings />}
+                    </div>
+                </div>
+            );
+        }
+
+        // Render
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+
+        // PWA Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>
